@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelGate — AI Behaviour-Based Web Firewall</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="shield-icon">SG</div>
+      <div>
+        <h1>SentinelGate</h1>
+        <p class="subtitle">AI-Powered Behaviour-Based Intelligent Web Firewall</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="topology-pill">Proxy <code>:8080</code> &rarr; App <code>:4000</code></div>
+      <div id="sse-status" class="status-pill connecting">CONNECTING</div>
+      <label class="toggle-label" title="Observe & monitor without blocking traffic">
+        <input type="checkbox" id="learning-mode-toggle" />
+        <span>Learning Mode</span>
+      </label>
+      <a href="/api/report/export" class="btn btn-ghost" download>Export Report</a>
+      <button id="reset-btn" class="btn btn-ghost">Reset Stats</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Requests</span>
+        <strong id="kpi-total" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-allow">
+        <span class="kpi-label">Allowed</span>
+        <strong id="kpi-allow" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-monitor">
+        <span class="kpi-label">Monitored</span>
+        <strong id="kpi-monitor" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-ratelimit">
+        <span class="kpi-label">Rate-Limited</span>
+        <strong id="kpi-ratelimit" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-block">
+        <span class="kpi-label">Blocked</span>
+        <strong id="kpi-block" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Avg Risk Score</span>
+        <strong id="kpi-avgrisk" class="kpi-value">0.0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">AI Detection Latency</span>
+        <strong id="kpi-detect-lat" class="kpi-value">0.00 ms</strong>
+      </div>
+    </section>
+
+    <!-- Attack & Traffic Simulator -->
+    <section class="panel simulator-bar">
+      <div class="panel-header">
+        <h2>Traffic &amp; Attack Simulator</h2>
+        <span class="hint">Generates live HTTP traffic through the SentinelGate Reverse Proxy (:8080)</span>
+      </div>
+      <div class="sim-buttons">
+        <button class="btn btn-sim sim-normal" data-scenario="normal">Simulate Normal User</button>
+        <button class="btn btn-sim sim-normal" data-scenario="legitimate_burst">Legitimate Burst (FP Test)</button>
+        <button class="btn btn-sim sim-attack" data-scenario="bruteforce">Credential Brute-Force</button>
+        <button class="btn btn-sim sim-attack" data-scenario="scraper">Bot Scraper</button>
+        <button class="btn btn-sim sim-attack" data-scenario="recon">Endpoint Recon</button>
+        <button class="btn btn-sim sim-attack" data-scenario="flood">HTTP Burst Flood</button>
+      </div>
+      <div id="sim-feedback" class="sim-feedback"></div>
+    </section>
+
+    <!-- Chart + Policy -->
+    <section class="grid-two">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Real-Time Risk Score Timeline</h2>
+          <span class="hint">Last 60 requests &bull; Dashed lines show policy thresholds</span>
+        </div>
+        <canvas id="risk-chart" width="760" height="220"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Adaptive Policy Engine</h2>
+          <span class="hint">Live threshold tuning &amp; TTL</span>
+        </div>
+        <div class="policy-controls">
+          <div class="slider-row">
+            <label>Monitor Threshold (Moderate): <strong id="val-monitor">26</strong></label>
+            <input type="range" id="range-monitor" min="10" max="70" value="26" />
+          </div>
+          <div class="slider-row">
+            <label>Rate-Limit Threshold (High): <strong id="val-ratelimit">51</strong></label>
+            <input type="range" id="range-ratelimit" min="25" max="85" value="51" />
+          </div>
+          <div class="slider-row">
+            <label>Block Threshold (Critical): <strong id="val-block">76</strong></label>
+            <input type="range" id="range-block" min="45" max="100" value="76" />
+          </div>
+          <button id="save-policy-btn" class="btn btn-primary">Apply Policy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Traffic Feed + Explainability Inspector -->
+    <section class="grid-two-wide">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Traffic &amp; Security Alerts</h2>
+          <span class="hint">Click any request to inspect AI ensemble &amp; explainability</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Client IP</th>
+                <th>Request</th>
+                <th>Status</th>
+                <th>Risk / Tier</th>
+                <th>AI Score</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="traffic-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Explainable AI Inspector</h2>
+          <span id="inspector-id" class="hint">Select a request</span>
+        </div>
+        <div id="inspector-body" class="inspector-empty">
+          Click a row in the Live Traffic table to inspect Isolation Forest, Local Outlier Factor (LOF), Statistical Z-Score outputs, risk factor contributions, and extracted behavioural features.
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Analytics & Active Temp Blocks -->
+    <section class="grid-two">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Security Analytics &amp; Risk Distribution</h2>
+          <span class="hint">Classification breakdown across Low (0–25), Moderate (26–50), High (51–75), Critical (76–100)</span>
+        </div>
+        <div id="analytics-tiers" class="tier-bars"></div>
+        <div id="analytics-factors" class="factor-chips"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Temporary Restrictions (Auto-Expiring)</h2>
+          <span class="hint">Temporary blocks minimize disruption</span>
+        </div>
+        <div id="temp-blocks-list" class="temp-blocks-empty">No active temporary blocks.</div>
+      </div>
+    </section>
+
+    <!-- Client Behaviour Profiles -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Client Behavioural Profiles (Sliding 60s Window)</h2>
+        <span class="hint">Per-client network &amp; behavioural telemetry with administrator overrides</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Client IP</th>
+              <th>Req/Min</th>
+              <th>Mean IAT (ms)</th>
+              <th>Jitter (ms)</th>
+              <th>Entropy</th>
+              <th>Auth Fail</th>
+              <th>Bot Score</th>
+              <th>Override</th>
+            </tr>
+          </thead>
+          <tbody id="clients-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Comparative Evaluation Benchmark -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Performance Evaluation: SentinelGate AI vs. Static-Rule Baseline</h2>
+          <span class="hint">Measures Precision, Recall, F1-Score, False Positive Rate, Detection Latency &amp; Throughput</span>
+        </div>
+        <button id="run-benchmark-btn" class="btn btn-primary">Run Evaluation Benchmark</button>
+      </div>
+      <div id="benchmark-output" class="inspector-empty">
+        Click <strong>Run Evaluation Benchmark</strong> to evaluate SentinelGate's AI ensemble against a traditional static-rule WAF across normal traffic, legitimate unusual bursts, brute-force, scraping, recon, and flood test cases.
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

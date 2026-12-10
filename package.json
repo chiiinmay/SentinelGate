@@ -1,0 +1,25 @@
+{
+  "name": "sentinelgate",
+  "version": "1.0.0",
+  "description": "AI-Powered Behaviour-Based Intelligent Web Firewall (Reverse Proxy Security Gateway)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:cloud": "node src/cloudServer.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/sentinelgate.test.js"
+  },
+  "keywords": [
+    "waf",
+    "firewall",
+    "reverse-proxy",
+    "anomaly-detection",
+    "isolation-forest",
+    "computer-networks",
+    "cybersecurity"
+  ],
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

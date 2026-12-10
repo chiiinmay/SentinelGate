@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://sentinelgate-backend.onrender.com/api/:path*"
+    },
+    {
+      "source": "/proxy/:path*",
+      "destination": "https://sentinelgate-backend.onrender.com/proxy/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://sentinelgate-backend.onrender.com/health"
+    }
+  ]
+}

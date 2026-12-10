@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: sentinelgate-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run start:cloud
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
