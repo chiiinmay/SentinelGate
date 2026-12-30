@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCENARIOS } from '../simulator/trafficSimulator.js';
 import { runEvaluationBenchmark } from '../eval/benchmark.js';
+import { generatePdfReport } from './reportPdf.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
@@ -99,19 +100,42 @@ export function createDashboardApp({ gateway, riskEngine, gatewayPort }) {
     res.json(lastBenchmark);
   });
 
-  app.get('/api/report/export', (req, res) => {
+  function buildReport() {
     if (!lastBenchmark) {
       lastBenchmark = runEvaluationBenchmark();
     }
-    const report = {
+    return {
       title: 'SentinelGate Security & Performance Evaluation Report',
       exportedAt: new Date().toISOString(),
       summary: gateway.getSummary(),
       benchmark: lastBenchmark,
     };
+  }
+
+  async function sendPdfReport(res) {
+    try {
+      const report = buildReport();
+      const pdfBuffer = await generatePdfReport(report);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="sentinelgate-report.pdf"');
+      res.setHeader('Content-Length', pdfBuffer.length);
+      res.send(pdfBuffer);
+    } catch (err) {
+      console.error('PDF report generation error:', err);
+      res.status(500).json({ error: 'Failed to generate PDF report' });
+    }
+  }
+
+  app.get('/api/report/export', async (req, res) => {
+    if (String(req.query.format || '').toLowerCase() === 'pdf') {
+      return sendPdfReport(res);
+    }
+    const report = buildReport();
     res.setHeader('Content-Disposition', 'attachment; filename="sentinelgate-report.json"');
     res.json(report);
   });
+
+  app.get('/api/report/export/pdf', (req, res) => sendPdfReport(res));
 
   app.post('/api/simulate/:scenario', async (req, res) => {
     const scenario = SCENARIOS[req.params.scenario];

@@ -290,6 +290,22 @@ test('Single-port cloud server exposes /health, /proxy/* gateway, and /api/summa
     const summary = await (await fetch(`${base}/api/summary`)).json();
     assert.ok(summary.totalRequests >= 2);
     assert.ok(summary.blocked >= 1);
+
+    const pdfRes = await fetch(`${base}/api/report/export/pdf`);
+    assert.equal(pdfRes.status, 200);
+    assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
+    assert.match(pdfRes.headers.get('content-disposition') || '', /sentinelgate-report\.pdf/);
+    const pdfBytes = Buffer.from(await pdfRes.arrayBuffer());
+    assert.equal(pdfBytes.subarray(0, 5).toString('utf8'), '%PDF-');
+
+    const pdfQueryRes = await fetch(`${base}/api/report/export?format=pdf`);
+    assert.equal(pdfQueryRes.status, 200);
+    assert.equal(pdfQueryRes.headers.get('content-type'), 'application/pdf');
+
+    const jsonRes = await fetch(`${base}/api/report/export`);
+    assert.equal(jsonRes.status, 200);
+    const jsonReport = await jsonRes.json();
+    assert.equal(jsonReport.title, 'SentinelGate Security & Performance Evaluation Report');
   } finally {
     await cloud.stop();
   }
